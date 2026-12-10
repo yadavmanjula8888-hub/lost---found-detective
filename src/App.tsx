@@ -13,6 +13,7 @@ import type {
 } from '../shared/types.ts';
 import { AdminDashboardView } from './components/AdminDashboardView.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
+import { DetectiveChatBox } from './components/DetectiveChatBox.tsx';
 import { HomeView } from './components/HomeView.tsx';
 import { ItemDetailModal } from './components/ItemDetailModal.tsx';
 import { MatchInspectorModal } from './components/MatchInspectorModal.tsx';
@@ -290,6 +291,14 @@ export default function App() {
           setToast('Verification answers submitted for authorized human review.');
           await refreshAll();
         }}
+      />
+
+      <DetectiveChatBox
+        items={items}
+        language={language}
+        geminiConfigured={geminiConfigured}
+        onInspectItem={setInspectedItem}
+        onNavigate={handleNavigate}
       />
     </div>
   );

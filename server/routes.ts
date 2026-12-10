@@ -40,6 +40,7 @@ import {
   generateVerificationQuestions,
 } from './agents/verificationAgent.ts';
 import { createNotificationInDb, runExpirySweep } from './agents/notificationAgent.ts';
+import { runDetectiveChat, type ChatTurnInput } from './agents/chatAgent.ts';
 
 const router = express.Router();
 
@@ -784,6 +785,60 @@ router.post('/ai/translate', async (req, res) => {
     res.json(translated);
   } catch (err) {
     res.status(500).json({ error: (err as Error).message || 'Translation failed.' });
+  }
+});
+
+router.post('/ai/chat', async (req, res) => {
+  try {
+    const { messages, language } = req.body ?? {};
+    if (!isGeminiConfigured()) {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured in Secrets for AI chat.',
+      });
+      return;
+    }
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      res.status(400).json({ error: 'Please enter a message to start chatting.' });
+      return;
+    }
+
+    const sanitizedMessages: ChatTurnInput[] = [];
+    for (const entry of messages.slice(-12)) {
+      if (!entry || typeof entry !== 'object') continue;
+      const role = entry.role === 'assistant' ? 'assistant' : entry.role === 'user' ? 'user' : null;
+      const text = typeof entry.text === 'string' ? entry.text.trim() : '';
+      if (!role || !text) continue;
+      sanitizedMessages.push({
+        role,
+        text: text.slice(0, 1200),
+      });
+    }
+
+    if (
+      sanitizedMessages.length === 0 ||
+      sanitizedMessages[sanitizedMessages.length - 1].role !== 'user'
+    ) {
+      res.status(400).json({ error: 'A user message is required.' });
+      return;
+    }
+
+    const lang: LanguageCode =
+      language === 'es' ||
+      language === 'fr' ||
+      language === 'hi' ||
+      language === 'de'
+        ? language
+        : 'en';
+
+    const publicItems = await readDb((db) =>
+      db.items.map((item) => sanitizeItemForPublic(item))
+    );
+
+    const result = await runDetectiveChat(sanitizedMessages, publicItems, lang);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message || 'Chat assistant failed.' });
   }
 });
 

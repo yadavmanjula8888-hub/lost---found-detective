@@ -176,6 +176,27 @@ export const api = {
     }),
 
   // AI & Matching
+  chat: (
+    messages: Array<{ role: 'user' | 'assistant'; text: string }>,
+    language: LanguageCode
+  ) =>
+    request<{
+      reply: string;
+      suggestedItems: Array<{
+        id: string;
+        type: 'lost' | 'found';
+        itemName: string;
+        category: string;
+        color: string;
+        city: string;
+        country: string;
+        date: string;
+      }>;
+    }>('/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ messages, language }),
+    }),
+
   translateItem: (payload: {
     itemName: string;
     description: string;
